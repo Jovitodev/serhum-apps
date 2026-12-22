@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Serhum Apps</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://dhglonwoqutgrcxutkuk.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b2b29">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Serhum">
+  <link rel="icon" type="image/png" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="vendor/figtree.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/estilo.css">
+  <link rel="stylesheet" href="css/central.css">
+  <script src="vendor/lucide.min.js" defer></script>
+  <script src="vendor/supabase.js" defer></script>
+  <script src="js/app.js" type="module"></script>
+</head>
+<body>
+  <div id="carregando" class="cheia"><img src="icons/icon-192.png" width="72" height="72" alt=""><p>Carregando…</p></div>
+
+  <main id="login" class="cheia" hidden>
+    <div class="caixa">
+      <img src="icons/icon-192.png" width="60" height="60" alt="">
+      <h1>Serhum Apps</h1>
+      <p id="dica">Um login para todos os aplicativos da Serhum.</p>
+      <div class="modos" role="tablist"><button type="button" class="on" data-a="modo" data-m="entrar">Entrar</button><button type="button" data-a="modo" data-m="primeiro">Primeiro acesso</button></div>
+      <form>
+        <label>E-mail<input type="email" name="email" required autocomplete="username"></label>
+        <label id="campoCodigo" hidden>Código de convite<input name="codigo" maxlength="12" placeholder="Ex.: K7M2QX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false"></label>
+        <label><span id="rotuloSenha">Senha</span><span class="senha"><input type="password" name="senha" required minlength="6" autocomplete="current-password"><button type="button" class="so-ico" data-a="verSenha" aria-label="Mostrar senha"><i data-lucide="eye"></i></button></span></label>
+        <button type="submit" class="btn forte">Entrar</button>
+      </form>
+      <button type="button" class="liga" id="esqueci" data-a="esqueci">Esqueci a senha</button>
+    </div>
+  </main>
+
+  <main id="bloqueio" class="cheia" hidden></main>
+
+  <div id="casa" hidden>
+    <p id="demo" class="tarja" hidden>Demonstração: nada do que você fizer aqui é salvo.</p>
+    <header class="c-topo"><div>
+      <div class="c-barra">
+        <span class="c-marca"><img src="icons/icon-192.png" width="34" height="34" alt=""><b>Serhum</b> Apps</span>
+        <button class="so-ico" id="instalar" data-a="instalar" aria-label="Instalar aplicativo" hidden><i data-lucide="download"></i></button>
+        <button class="so-ico" data-a="tema" aria-label="Trocar tema claro ou escuro"><i data-lucide="sun-moon"></i></button>
+        <button class="so-ico" data-a="sair" aria-label="Sair"><i data-lucide="log-out"></i></button>
+      </div>
+      <div class="c-ola"><h1 id="ola"></h1><p id="olaSub"></p></div>
+    </div></header>
+    <main class="c-corpo" id="conteudo"></main>
+  </div>
+
+  <dialog id="janela"></dialog>
+  <div id="avisos" role="status" aria-live="polite" popover="manual"></div>
+</body>
+</html>

@@ -1,0 +1,38 @@
+/* Tela inicial (Serhum Apps). O resto vem de estilo.css, igual ao do Estoque. */
+#casa { min-height: 100dvh; }
+.c-topo { background: radial-gradient(circle at 85% 0, #14716480 0, transparent 55%), var(--topo); color: #fff; padding: calc(14px + var(--s-top)) calc(20px + var(--s-right)) 78px calc(20px + var(--s-left)); }
+.c-topo > div, .c-corpo { max-width: 980px; margin-inline: auto; }
+.c-barra { display: flex; align-items: center; gap: 4px; }
+.c-barra .so-ico { color: #b9d0cb; }
+.c-marca { display: flex; align-items: center; gap: 10px; margin-right: auto; font-size: 17px; color: #b9d0cb; } .c-marca img { border-radius: 10px; } .c-marca b { color: #fff; margin-right: -5px; }
+.c-ola { margin-top: 30px; animation: brota .5s var(--mov) backwards; } .c-ola p { color: #b9d0cb; margin-top: 6px; }
+.c-corpo { display: grid; gap: 30px; margin-top: -50px; padding: 0 calc(20px + var(--s-right)) calc(40px + var(--s-bottom)) calc(20px + var(--s-left)); }
+.c-sec { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; } .c-sec h2 { font-size: 19px; letter-spacing: -.01em; } .c-sec p { color: var(--fraco); font-size: 14px; }
+
+.apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.app { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; padding: 22px 20px; transition: transform .2s var(--mov), border-color .2s, box-shadow .2s; }
+.app .ico { width: 58px; height: 58px; border-radius: 18px; } .app .ico svg.lucide { width: 28px; height: 28px; }
+.app b { display: block; font-size: 18px; letter-spacing: -.01em; } .app span { color: var(--fraco); font-size: 14px; }
+.app > svg { color: var(--fraco); transition: transform .2s var(--mov); }
+.app:active { transform: scale(.98); }
+@media (hover: hover) { .app:hover { transform: translateY(-3px); border-color: var(--marca); box-shadow: 0 10px 30px #0b2b2922; } .app:hover > svg { transform: translateX(4px); color: var(--marca); } }
+.apps > *, .pessoas > * { animation: brota .5s var(--mov) backwards; animation-delay: calc(var(--i, 0) * 60ms + 80ms); }
+
+.pessoas { align-items: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.pessoa { display: grid; gap: 12px; align-content: start; padding: 16px; }
+.quem { display: flex; align-items: center; gap: 12px; min-width: 0; } .quem div { min-width: 0; flex: 1; }
+.quem b, .quem small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .quem small { color: var(--fraco); font-size: 13.5px; }
+.avatar { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; flex: none; background: var(--marca); color: var(--marca-t); font-weight: 700; }
+.pessoa .etiquetas .selo svg.lucide { width: 13px; height: 13px; }
+.codigo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 12px; border-radius: 12px; background: var(--ambar-f); color: var(--ambar); font-size: 13.5px; }
+.codigo b { display: block; font-size: 17px; letter-spacing: .14em; }
+.pessoa .acoes .btn { flex: 1; min-height: 40px; padding: 0 10px; font-size: 14px; }
+
+.modos { display: grid; grid-template-columns: 1fr 1fr; width: 100%; padding: 4px; border-radius: 14px; background: var(--sup2); }
+.modos button { min-height: 40px; border-radius: 11px; text-align: center; font-weight: 600; color: var(--fraco); transition: background .2s, color .2s; }
+.modos .on { background: var(--sup); color: var(--texto); box-shadow: 0 1px 3px #0b2b2922; }
+.caixa > .liga { margin: 0; font-size: 14px; }
+.sistemas { display: grid; gap: 0; } .sistemas legend, fieldset.larga legend { font-weight: 600; font-size: 14px; margin-bottom: 5px; padding: 0; } fieldset.larga { border: 0; padding: 0; min-width: 0; }
+.marcar label small { display: block; color: var(--fraco); font-weight: 400; font-size: 13.5px; }
+.convite { white-space: pre-wrap; font: inherit; font-size: 14.5px; padding: 14px; border-radius: 14px; background: var(--sup2); user-select: all; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .c-topo { padding-bottom: 70px; } .c-ola { margin-top: 22px; } .app { padding: 18px 16px; gap: 14px; } .c-sec .btn span { display: none; } }
