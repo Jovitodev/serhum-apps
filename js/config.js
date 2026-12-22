@@ -8,3 +8,7 @@ export const APPS = {
   inventario: { nome: 'Inventário', texto: 'Notebooks, celulares, salas e ar-condicionados', icone: 'laptop', cor: 'azul', url: 'https://jovitodev.github.io/inventario-serhum/' },
   estoque: { nome: 'Estoque', texto: 'Materiais, lista de compras e manutenções', icone: 'boxes', cor: 'verde', url: 'https://jovitodev.github.io/estoque-serhum/' },
 };
+// Atalhos que aparecem para todos. São sites da empresa com login próprio: aqui é só o link.
+export const ATALHOS = [
+  { nome: 'Portal de Documentos', texto: 'Abre em outra aba · tem login próprio', icone: 'file-text', cor: 'ambar', url: 'https://docs.serhum.com.br/portal' },
+];
