@@ -93,12 +93,15 @@ function desenhar() {
 
 /* ---------- Aplicativos com link (só o administrador cadastra) ---------- */
 // A imagem vira um quadrado pequeno guardado junto do cadastro: nada é buscado em outros sites.
+// Ela preenche o quadrado inteiro; o que sobra dos lados (ou de cima e de baixo) é cortado por igual.
 async function encolher(arquivo) {
-  const img = await createImageBitmap(arquivo), L = 128, tela = Object.assign(document.createElement('canvas'), { width: L, height: L });
-  const k = Math.min(L / img.width, L / img.height), w = img.width * k, h = img.height * k;
+  const img = await createImageBitmap(arquivo), L = 192, tela = Object.assign(document.createElement('canvas'), { width: L, height: L });
+  const k = Math.max(L / img.width, L / img.height), w = img.width * k, h = img.height * k;
   tela.getContext('2d').drawImage(img, (L - w) / 2, (L - h) / 2, w, h);
-  const webp = tela.toDataURL('image/webp', 0.85);
-  return webp.startsWith('data:image/webp') ? webp : tela.toDataURL('image/png');
+  for (const q of [0.85, 0.6, 0.4]) { const webp = tela.toDataURL('image/webp', q); if (webp.startsWith('data:image/webp') && webp.length <= 80000) return webp; }
+  const jpg = tela.toDataURL('image/jpeg', 0.7); // navegador sem WebP
+  if (jpg.length > 80000) throw new Error('imagem grande demais');
+  return jpg;
 }
 acoes.atalho = ({ id }) => {
   if (!E.cadastro) return aviso('info', 'Falta atualizar o banco', 'Rode o arquivo banco/aplicativos.sql no SQL Editor do projeto inventario-serhum e abra esta tela de novo.');

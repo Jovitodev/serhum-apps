@@ -1,7 +1,7 @@
 // Site: rede primeiro (sempre a versão nova), com cópia guardada para abrir sem internet.
 // Dados do banco (Supabase) nunca são guardados.
 const PREFIXO = 'serhum-apps-';
-const CACHE = PREFIXO + 'v5';
+const CACHE = PREFIXO + 'v6';
 const ARQUIVOS = ['./', './index.html', './css/estilo.css', './css/central.css', './js/app.js', './js/config.js', './js/ui.js', './js/prazos.js',
   './vendor/supabase.js', './vendor/lucide.min.js', './vendor/figtree.woff2', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
