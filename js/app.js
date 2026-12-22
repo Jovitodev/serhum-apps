@@ -77,14 +77,14 @@ function quandoFoi(q) {
 }
 
 function desenhar() {
-  const eu = E.eu, meus = sistemasDe(eu), hora = new Date().getHours();
+  const eu = E.eu, meus = sistemasDe(eu), hora = new Date().getHours(), atalhos = ATALHOS.filter(a => !a.soAdmin || principal(eu));
   $('#ola').textContent = `${hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite'}, ${nomeDe(eu).split(' ')[0]}!`;
-  $('#olaSub').textContent = meus.length + ATALHOS.length === 1 ? 'Este é o aplicativo liberado para você.' : 'Estes são os aplicativos liberados para você.';
+  $('#olaSub').textContent = meus.length + atalhos.length === 1 ? 'Este é o aplicativo liberado para você.' : 'Estes são os aplicativos liberados para você.';
   const apps = meus.map((k, i) => `<a class="app cartao" style="--i:${i}" href="${APPS[k].url}"><span class="ico ${APPS[k].cor}">${ic(APPS[k].icone)}</span><div><b>${APPS[k].nome}</b><span>${APPS[k].texto}</span></div>${ic('chevron-right')}</a>`).join('')
-    + ATALHOS.map((a, i) => `<a class="app cartao" style="--i:${i + meus.length}" href="${a.url}" target="_blank" rel="noopener"><span class="ico ${a.cor}">${ic(a.icone)}</span><div><b>${a.nome}</b><span>${a.texto}</span></div>${ic('external-link')}</a>`).join('');
+    + atalhos.map((a, i) => `<a class="app cartao" style="--i:${i + meus.length}" href="${a.url}" target="_blank" rel="noopener"><span class="ico ${a.cor}">${ic(a.icone)}</span><div><b>${a.nome}</b><span>${a.texto}</span></div>${ic('external-link')}</a>`).join('');
   const espera = E.pessoas.filter(p => p.invite_code).length;
   const pessoas = !principal(eu) ? '' : `<section>
-    <button class="app cartao dobra" data-a="usuarios" aria-expanded="${E.aberto}"><span class="ico roxo">${ic('users')}</span><div><b>Usuários</b><span>${E.pessoas.length} ${E.pessoas.length === 1 ? 'pessoa' : 'pessoas'} com acesso${espera ? ` · ${espera} aguardando primeiro acesso` : ''}</span></div>${ic('chevron-down')}</button>
+    <button class="app cartao dobra" data-a="usuarios" aria-expanded="${E.aberto}"><span class="ico cinza">${ic('users')}</span><div><b>Usuários</b><span>${E.pessoas.length} ${E.pessoas.length === 1 ? 'pessoa' : 'pessoas'} com acesso${espera ? ` · ${espera} aguardando primeiro acesso` : ''}</span></div>${ic('chevron-down')}</button>
     ${!E.aberto ? '' : `<div class="c-sec abre"><p>Quem pode entrar e em quais aplicativos</p><button class="btn forte" data-a="pessoa">${ic('user-plus')}<span>Adicionar usuário</span></button></div>
     <div class="pessoas">${E.pessoas.map((p, i) => {
       const souEu = p.email === eu.email;
