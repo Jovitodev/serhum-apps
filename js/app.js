@@ -93,15 +93,32 @@ function desenhar() {
 
 /* ---------- Aplicativos com link (só o administrador cadastra) ---------- */
 // A imagem vira um quadrado pequeno guardado junto do cadastro: nada é buscado em outros sites.
-// Ela preenche o quadrado inteiro; o que sobra dos lados (ou de cima e de baixo) é cortado por igual.
+// Logo sobre fundo liso (branco, transparente ou de uma cor só): a margem é cortada e o desenho ocupa o quadrado,
+// sobre a mesma cor de fundo. Foto: preenche o quadrado inteiro, cortando o que sobra por igual.
 async function encolher(arquivo) {
-  const img = await createImageBitmap(arquivo), L = 192, tela = Object.assign(document.createElement('canvas'), { width: L, height: L });
-  const k = Math.max(L / img.width, L / img.height), w = img.width * k, h = img.height * k;
-  tela.getContext('2d').drawImage(img, (L - w) / 2, (L - h) / 2, w, h);
-  for (const q of [0.85, 0.6, 0.4]) { const webp = tela.toDataURL('image/webp', q); if (webp.startsWith('data:image/webp') && webp.length <= 80000) return webp; }
-  const jpg = tela.toDataURL('image/jpeg', 0.7); // navegador sem WebP
-  if (jpg.length > 80000) throw new Error('imagem grande demais');
-  return jpg;
+  const img = await createImageBitmap(arquivo), L = 192;
+  const nova = (w, h) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }); return [c, c.getContext('2d', { willReadFrequently: true })]; };
+  // procura a margem em uma cópia reduzida
+  const k0 = Math.min(1, 256 / Math.max(img.width, img.height)), w0 = Math.max(1, Math.round(img.width * k0)), h0 = Math.max(1, Math.round(img.height * k0));
+  const [, c0] = nova(w0, h0); c0.drawImage(img, 0, 0, w0, h0);
+  const d = c0.getImageData(0, 0, w0, h0).data, f = [d[0], d[1], d[2], d[3]];
+  const fundo = (x, y) => { const p = (y * w0 + x) * 4; return f[3] < 24 ? d[p + 3] < 24 : d[p + 3] > 200 && Math.abs(d[p] - f[0]) + Math.abs(d[p + 1] - f[1]) + Math.abs(d[p + 2] - f[2]) < 40; };
+  let x0 = w0, y0 = h0, x1 = -1, y1 = -1;
+  const liso = [[w0 - 1, 0], [0, h0 - 1], [w0 - 1, h0 - 1]].every(([x, y]) => fundo(x, y));
+  if (liso) for (let y = 0; y < h0; y++) for (let x = 0; x < w0; x++) if (!fundo(x, y)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const [tela, c] = nova(L, L);
+  if (liso && x1 >= x0) {
+    const sx = x0 / k0, sy = y0 / k0, sw = (x1 - x0 + 1) / k0, sh = (y1 - y0 + 1) / k0, borda = L * 0.07, k = Math.min((L - 2 * borda) / sw, (L - 2 * borda) / sh);
+    if (f[3] >= 24) { c.fillStyle = `rgb(${f[0]}, ${f[1]}, ${f[2]})`; c.fillRect(0, 0, L, L); }
+    c.drawImage(img, sx, sy, sw, sh, (L - sw * k) / 2, (L - sh * k) / 2, sw * k, sh * k);
+  } else {
+    const k = Math.max(L / img.width, L / img.height), w = img.width * k, h = img.height * k;
+    c.drawImage(img, (L - w) / 2, (L - h) / 2, w, h);
+  }
+  for (const q of [0.9, 0.7, 0.45]) { const webp = tela.toDataURL('image/webp', q); if (webp.startsWith('data:image/webp') && webp.length <= 80000) return webp; }
+  const png = tela.toDataURL('image/png'); // navegador sem WebP
+  if (png.length > 80000) throw new Error('imagem grande demais');
+  return png;
 }
 acoes.atalho = ({ id }) => {
   if (!E.cadastro) return aviso('info', 'Falta atualizar o banco', 'Rode o arquivo banco/aplicativos.sql no SQL Editor do projeto inventario-serhum e abra esta tela de novo.');
