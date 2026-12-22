@@ -55,3 +55,48 @@
 .op .ico { width: 44px; height: 44px; } .bola { display: block; width: 36px; height: 36px; border-radius: 50%; background: var(--c); }
 .op input:checked + * { outline: 3px solid var(--marca); outline-offset: 2px; } .op input:focus-visible + * { outline: 3px solid var(--texto); outline-offset: 2px; }
 .foto-linha { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .foto-linha .ico { width: 56px; height: 56px; border-radius: 16px; }
+
+/* ---------- Visual: fundo off-white, cartões em destaque e fundo animado ---------- */
+:root:not([data-tema=escuro]) { --fundo: #e9e5db; --sup: #fbfaf6; --sup2: #f0ede4; --linha: #d9d4c7; --sombra: 0 2px 4px #0b2b2914, 0 16px 36px -14px #0b2b2940; }
+[data-tema=escuro] { --sombra: 0 16px 36px -16px #000c; }
+
+/* manchas de cor que passeiam devagar atrás de tudo */
+#casa, .cheia { position: relative; isolation: isolate; overflow: clip; }
+#casa::before, #casa::after, .cheia::before, .cheia::after { content: ''; position: fixed; z-index: -1; width: 62vmax; height: 62vmax; border-radius: 50%; pointer-events: none; will-change: transform; }
+#casa::before { left: -22vmax; top: 34vh; background: radial-gradient(circle, color-mix(in srgb, var(--marca) 26%, transparent) 0, transparent 66%); animation: vaga-a 26s ease-in-out infinite alternate; }
+#casa::after { right: -24vmax; bottom: -20vmax; background: radial-gradient(circle, color-mix(in srgb, #e0a020 22%, transparent) 0, transparent 66%); animation: vaga-b 34s ease-in-out infinite alternate; }
+.cheia::before { left: -20vmax; top: -18vmax; background: radial-gradient(circle, #1fa08f55 0, transparent 66%); animation: vaga-a 24s ease-in-out infinite alternate; }
+.cheia::after { right: -22vmax; bottom: -22vmax; background: radial-gradient(circle, #ffd16626 0, transparent 66%); animation: vaga-b 30s ease-in-out infinite alternate; }
+@keyframes vaga-a { to { transform: translate(20vw, -14vh) scale(1.18); } }
+@keyframes vaga-b { to { transform: translate(-18vw, -16vh) scale(.88); } }
+
+/* topo com aurora em movimento */
+.c-topo { position: relative; overflow: hidden; background: linear-gradient(160deg, #0d3531, #071d1b 70%); padding-bottom: 92px; }
+.c-topo::before { content: ''; position: absolute; inset: -70% -25%; pointer-events: none; will-change: transform; animation: aurora 20s ease-in-out infinite alternate;
+  background: radial-gradient(38% 46% at 18% 34%, #1fa08f70, transparent 70%), radial-gradient(32% 42% at 82% 26%, #ffd16633, transparent 70%), radial-gradient(44% 52% at 58% 88%, #2fb8a352, transparent 70%); }
+.c-topo::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5; background-image: radial-gradient(#ffffff1f 1px, transparent 1px); background-size: 22px 22px; mask-image: linear-gradient(to bottom, #000, transparent 85%); -webkit-mask-image: linear-gradient(to bottom, #000, transparent 85%); }
+.c-topo > div { position: relative; z-index: 1; }
+@keyframes aurora { from { transform: translate(-5%, -3%) rotate(-4deg) scale(1); } to { transform: translate(5%, 4%) rotate(8deg) scale(1.12); } }
+.c-ola h1 { font-size: clamp(28px, 4vw, 38px); }
+.c-corpo { margin-top: -60px; gap: 26px; }
+
+/* cartões: cor de destaque de cada aplicativo, faixa lateral e sombra mais funda */
+.app { --acc: var(--cinza); position: relative; overflow: hidden; border-radius: 22px; padding: 24px 20px 24px 24px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--acc) 11%, var(--sup)) 0, var(--sup) 58%); border-color: color-mix(in srgb, var(--acc) 22%, var(--linha)); }
+.app:has(.ico.verde) { --acc: var(--verde); } .app:has(.ico.azul) { --acc: var(--azul); } .app:has(.ico.roxo) { --acc: var(--roxo); } .app:has(.ico.ambar) { --acc: var(--ambar); } .app:has(.ico.vermelho) { --acc: var(--vermelho); }
+.app::before { content: ''; position: absolute; left: 0; top: 20px; bottom: 20px; width: 4px; border-radius: 0 4px 4px 0; background: var(--acc); transition: top .25s var(--mov), bottom .25s var(--mov); }
+.app .ico { width: 60px; height: 60px; border-radius: 19px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 22%, transparent), 0 6px 14px -8px var(--acc); }
+.app .ico:not(.foto) { background: linear-gradient(140deg, color-mix(in srgb, var(--acc) 24%, var(--sup)), color-mix(in srgb, var(--acc) 10%, var(--sup))); color: var(--acc); }
+.app b { font-size: 18.5px; }
+.app > svg { box-sizing: content-box; width: 18px; height: 18px; padding: 8px; border-radius: 50%; background: color-mix(in srgb, var(--acc) 12%, var(--sup2)); color: var(--acc); }
+@media (hover: hover) {
+  .app:hover { transform: translateY(-5px); border-color: color-mix(in srgb, var(--acc) 55%, var(--linha)); box-shadow: 0 4px 8px #0b2b2914, 0 24px 44px -16px color-mix(in srgb, var(--acc) 60%, transparent); }
+  .app:hover::before { top: 0; bottom: 0; } .app:hover > svg { background: var(--acc); color: var(--sup); }
+}
+.novo-app, .novo-app:hover { background: color-mix(in srgb, var(--sup) 45%, transparent); border: 2px dashed color-mix(in srgb, var(--cinza) 40%, var(--linha)); box-shadow: none; }
+.novo-app::before { display: none; } .novo-app .ico { box-shadow: none; }
+.pessoa { border-radius: 20px; }
+[data-tema=escuro] .app { background: linear-gradient(135deg, color-mix(in srgb, var(--acc) 14%, var(--sup)) 0, var(--sup) 60%); }
+
+@media (max-width: 600px) { .c-topo { padding-bottom: 82px; } .app { padding: 18px 14px 18px 20px; } .app .ico { width: 54px; height: 54px; border-radius: 17px; } }
+@media (prefers-reduced-motion: reduce) { #casa::before, #casa::after, .cheia::before, .cheia::after, .c-topo::before { animation: none; } }
