@@ -1,4 +1,4 @@
-import { SUPABASE_URL, SUPABASE_KEY, CENTRAL_URL, APPS, ATALHOS } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY, CENTRAL_URL, APPS, ATALHOS, CORES, ICONES } from './config.js';
 import { $, $$, esc, ic, icones, aoEnviar, aviso, msgErro, abrir, fechar, cabeca, confirmar, vazio, acoes } from './ui.js';
 
 // http://localhost:5190/central/?demo abre sem login, com pessoas de mentira só na memória.
@@ -7,7 +7,7 @@ const busca = new URLSearchParams(location.search);
 const DEMO = ['localhost', '127.0.0.1'].includes(location.hostname) && busca.has('demo') ? busca.get('demo') || 'administrador' : null;
 const sb = DEMO ? null : window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const TODOS = Object.keys(APPS);
-const E = { email: null, eu: null, pessoas: [], atividade: [], aberto: false };
+const E = { email: null, eu: null, pessoas: [], atalhos: [], cadastro: false, aberto: false };
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 const api = sb ? {
@@ -16,21 +16,18 @@ const api = sb ? {
   criar: async p => ok(await sb.from('inv_admins').insert(p).select().single()),
   mudar: async (email, campos) => ok(await sb.from('inv_admins').update(campos).eq('email', email).select().single()),
   apagar: async email => ok(await sb.from('inv_admins').delete().eq('email', email)),
-  // Quem mexeu em cada aplicativo: só autor e horário dos registros mais recentes (o administrador lê todos)
-  atividade: async () => (await Promise.all([
-    ['inventario', 'inv_history', 'autor', 'created_at'], ['estoque', 'est_movimentos', 'created_by', 'created_at'], ['estoque', 'est_servicos', 'created_by', 'created_at'],
-    ['estoque', 'est_itens', 'updated_by', 'updated_at'], ['estoque', 'est_equipamentos', 'updated_by', 'updated_at'],
-  ].map(async ([app, t, quem, quando]) => {
-    const { data } = await sb.from(t).select(`${quem},${quando}`).order(quando, { ascending: false }).limit(300);
-    return (data || []).map(l => ({ app, quem: l[quem], quando: l[quando] }));
-  }))).flat(),
+  atalhos: async () => ok(await sb.from('app_atalhos').select('*').order('created_at')),
+  criarAtalho: async a => ok(await sb.from('app_atalhos').insert(a).select().single()),
+  mudarAtalho: async (id, campos) => ok(await sb.from('app_atalhos').update(campos).eq('id', id).select().single()),
+  apagarAtalho: async id => ok(await sb.from('app_atalhos').delete().eq('id', id)),
 } : (() => {
   let lista = [
     { email: 'admin@exemplo.com', nome: 'Pessoa Administradora', role: 'owner', sistemas: TODOS, invite_code: null },
-    { email: 'ana@exemplo.com', nome: 'Ana Exemplo', role: 'admin', sistemas: ['estoque'], invite_code: null },
+    { email: 'ana@exemplo.com', nome: 'Ana Exemplo', role: 'admin', sistemas: ['estoque', 'a0'], invite_code: null },
     { email: 'bruno@exemplo.com', nome: 'Bruno Exemplo', role: 'admin', sistemas: ['inventario'], invite_code: 'K7M2QX' },
     { email: 'carla@exemplo.com', nome: null, role: 'admin', sistemas: TODOS, invite_code: null },
   ];
+  let atalhos = ATALHOS.map((a, i) => ({ ...a, id: 'a' + i }));
   const eu = DEMO === 'usuario' ? 'ana@exemplo.com' : 'admin@exemplo.com';
   return {
     acesso: async () => { const p = lista.find(x => x.email === eu); return { ...p, sistemas: p.role === 'owner' ? TODOS : p.sistemas }; },
@@ -38,7 +35,10 @@ const api = sb ? {
     criar: async p => { if (lista.some(x => x.email === p.email)) throw { code: '23505' }; lista.push({ ...p }); return { ...p }; },
     mudar: async (email, campos) => Object.assign(lista.find(x => x.email === email), campos),
     apagar: async email => { lista = lista.filter(x => x.email !== email); },
-    atividade: async () => { const h = n => new Date(Date.now() - n * 36e5).toISOString(); return [['ana@exemplo.com', 'estoque', 1], ['ana@exemplo.com', 'estoque', 2], ['admin@exemplo.com', 'inventario', 5], ['carla@exemplo.com', 'estoque', 27], ['carla@exemplo.com', 'inventario', 30], ['saiu@exemplo.com', 'inventario', 200]].map(([quem, app, n]) => ({ quem, app, quando: h(n) })); },
+    atalhos: async () => { const p = lista.find(x => x.email === eu); return atalhos.filter(a => p.role === 'owner' || p.sistemas.includes(a.id)).map(a => ({ ...a })); },
+    criarAtalho: async a => { const n = { ...a, id: 'a' + Date.now() }; atalhos.push(n); return { ...n }; },
+    mudarAtalho: async (id, campos) => ({ ...Object.assign(atalhos.find(x => x.id === id), campos) }),
+    apagarAtalho: async id => { atalhos = atalhos.filter(x => x.id !== id); lista.forEach(p => { p.sistemas = p.sistemas.filter(k => k !== id); }); },
   };
 })();
 
@@ -58,30 +58,22 @@ const nomeDe = p => p.nome || p.email.split('@')[0];
 const iniciais = p => nomeDe(p).split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(s => s[0].toUpperCase()).join('');
 const principal = p => p.role === 'owner';
 const sistemasDe = p => principal(p) ? TODOS : TODOS.filter(k => (p.sistemas || []).includes(k));
-const selos = p => sistemasDe(p).map(k => `<span class="selo ${APPS[k].cor}">${ic(APPS[k].icone)}${APPS[k].nome}</span>`).join('');
+const cor = a => a.cor in CORES ? a.cor : 'cinza', icone = a => /^[a-z0-9-]+$/.test(a.icone) ? a.icone : 'globe';
+// Aplicativos com link liberados para a pessoa (o administrador tem todos)
+const linksDe = p => !E.cadastro ? [] : E.atalhos.filter(a => principal(p) || (p.sistemas || []).includes(a.id));
+const nomesDe = p => [...sistemasDe(p).map(k => APPS[k].nome), ...linksDe(p).map(a => a.titulo)];
+const selos = p => sistemasDe(p).map(k => `<span class="selo ${APPS[k].cor}">${ic(APPS[k].icone)}${APPS[k].nome}</span>`).join('') + linksDe(p).map(a => `<span class="selo ${cor(a)}">${ic(icone(a))}${esc(a.titulo)}</span>`).join('');
 
 const pessoa = email => E.pessoas.find(p => p.email === email);
-// Uma linha por pessoa, aplicativo e dia, com o horário da última atualização
-function resumir(linhas) {
-  const m = new Map();
-  for (const l of linhas) {
-    if (!l.quando || !String(l.quem).includes('@')) continue;
-    const t = new Date(l.quando), k = `${l.quem}|${l.app}|${t.toLocaleDateString('sv')}`;
-    if (!m.has(k) || t > m.get(k).t) m.set(k, { ...l, quem: l.quem.toLowerCase(), t });
-  }
-  return [...m.values()].sort((a, b) => b.t - a.t).slice(0, 20);
-}
-function quandoFoi(q) {
-  const t = new Date(q), dia = d => d.toLocaleDateString('sv'), ontem = new Date(Date.now() - 864e5), hora = t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  return `${dia(t) === dia(new Date()) ? 'Hoje' : dia(t) === dia(ontem) ? 'Ontem' : t.toLocaleDateString('pt-BR')} às ${hora}`;
-}
+const simbolo = a => a.imagem ? `<span class="ico foto"><img src="${esc(a.imagem)}" alt=""></span>` : `<span class="ico ${cor(a)}">${ic(icone(a))}</span>`;
 
 function desenhar() {
-  const eu = E.eu, meus = sistemasDe(eu), hora = new Date().getHours(), atalhos = ATALHOS.filter(a => !a.soAdmin || principal(eu));
+  const eu = E.eu, meus = sistemasDe(eu), hora = new Date().getHours(), adm = principal(eu), atalhos = E.cadastro ? E.atalhos : E.atalhos.filter(a => !a.so_admin || adm); // com o cadastro no banco, a lista já vem só com os liberados
   $('#ola').textContent = `${hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite'}, ${nomeDe(eu).split(' ')[0]}!`;
-  $('#olaSub').textContent = meus.length + atalhos.length === 1 ? 'Este é o aplicativo liberado para você.' : 'Estes são os aplicativos liberados para você.';
+  $('#olaSub').textContent = !(meus.length + atalhos.length) ? 'Nenhum aplicativo foi liberado para você ainda. Fale com o administrador.' : meus.length + atalhos.length === 1 ? 'Este é o aplicativo liberado para você.' : 'Estes são os aplicativos liberados para você.';
   const apps = meus.map((k, i) => `<a class="app cartao" style="--i:${i}" href="${APPS[k].url}"><span class="ico ${APPS[k].cor}">${ic(APPS[k].icone)}</span><div><b>${APPS[k].nome}</b><span>${APPS[k].texto}</span></div>${ic('chevron-right')}</a>`).join('')
-    + atalhos.map((a, i) => `<a class="app cartao" style="--i:${i + meus.length}" href="${a.url}" target="_blank" rel="noopener"><span class="ico ${a.cor}">${ic(a.icone)}</span><div><b>${a.nome}</b><span>${a.texto}</span></div>${ic('external-link')}</a>`).join('');
+    + atalhos.map((a, i) => `<div class="app-caixa" style="--i:${i + meus.length}"><a class="app cartao" href="${esc(a.url)}" target="_blank" rel="noopener">${simbolo(a)}<div><b>${esc(a.titulo)}</b><span>${esc(a.subtitulo || '')}</span></div>${ic('external-link')}</a>${adm && E.cadastro ? `<button class="so-ico lapis" data-a="atalho" data-id="${esc(a.id)}" aria-label="Editar ${esc(a.titulo)}">${ic('pencil')}</button>` : ''}</div>`).join('')
+    + (adm ? `<button class="app novo-app" style="--i:${meus.length + atalhos.length}" data-a="atalho"><span class="ico">${ic('plus')}</span><div><b>Adicionar aplicativo</b><span>Link para outro site da empresa</span></div></button>` : '');
   const espera = E.pessoas.filter(p => p.invite_code).length;
   const pessoas = !principal(eu) ? '' : `<section>
     <button class="app cartao dobra" data-a="usuarios" aria-expanded="${E.aberto}"><span class="ico cinza">${ic('users')}</span><div><b>Usuários</b><span>${E.pessoas.length} ${E.pessoas.length === 1 ? 'pessoa' : 'pessoas'} com acesso${espera ? ` · ${espera} aguardando primeiro acesso` : ''}</span></div>${ic('chevron-down')}</button>
@@ -94,13 +86,59 @@ function desenhar() {
         ${p.invite_code ? `<div class="codigo"><div>Aguardando primeiro acesso<b>${esc(p.invite_code)}</b></div><button class="btn" data-a="convite" data-email="${esc(p.email)}">${ic('send')}Convite</button></div>` : ''}
         ${souEu ? '' : `<div class="acoes"><button class="btn" data-a="pessoa" data-email="${esc(p.email)}">${ic('pencil')}Editar</button>${p.invite_code ? '' : `<button class="btn" data-a="convite" data-email="${esc(p.email)}">${ic('send')}Avisar</button>`}<button class="btn perigo-leve" style="margin:0" data-a="remover" data-email="${esc(p.email)}">${ic('user-x')}Remover</button></div>`}
       </div>`;
-    }).join('')}</div>`}</section>
-  <section><div class="c-sec"><div><h2>Últimas atualizações</h2><p>Quem mexeu em cada aplicativo</p></div></div>
-    ${E.atividade.length ? `<ul class="feitos cartao">${E.atividade.map(a => { const p = pessoa(a.quem) || { email: a.quem }; return `<li><span class="avatar">${esc(iniciais(p))}</span><div><p><b>${esc(nomeDe(p))}</b> fez atualizações no <b>${APPS[a.app].nome}</b></p><time>${quandoFoi(a.quando)}</time></div><span class="ico ${APPS[a.app].cor}">${ic(APPS[a.app].icone)}</span></li>`; }).join('')}</ul>` : `<div class="cartao">${vazio('history', 'Nada por enquanto', 'As atualizações feitas no Inventário e no Estoque aparecem aqui.')}</div>`}
-  </section>`;
+    }).join('')}</div>`}</section>`;
   $('#conteudo').innerHTML = `<section class="apps">${apps}</section>${pessoas}`;
   icones();
 }
+
+/* ---------- Aplicativos com link (só o administrador cadastra) ---------- */
+// A imagem vira um quadrado pequeno guardado junto do cadastro: nada é buscado em outros sites.
+async function encolher(arquivo) {
+  const img = await createImageBitmap(arquivo), L = 128, tela = Object.assign(document.createElement('canvas'), { width: L, height: L });
+  const k = Math.min(L / img.width, L / img.height), w = img.width * k, h = img.height * k;
+  tela.getContext('2d').drawImage(img, (L - w) / 2, (L - h) / 2, w, h);
+  const webp = tela.toDataURL('image/webp', 0.85);
+  return webp.startsWith('data:image/webp') ? webp : tela.toDataURL('image/png');
+}
+acoes.atalho = ({ id }) => {
+  if (!E.cadastro) return aviso('info', 'Falta atualizar o banco', 'Rode o arquivo banco/aplicativos.sql no SQL Editor do projeto inventario-serhum e abra esta tela de novo.');
+  const a = id ? E.atalhos.find(x => x.id === id) : { cor: 'verde', icone: 'globe' };
+  let imagem = a.imagem || null;
+  const d = abrir(`<form>${cabeca(id ? 'pencil' : 'plus', id ? 'Editar aplicativo' : 'Novo aplicativo', 'Um cartão com link na tela inicial')}<div class="j-corpo campos">
+    <label class="larga">Título<input name="titulo" required maxlength="40" value="${esc(a.titulo)}" placeholder="Ex.: Portal de Documentos" autocomplete="off"></label>
+    <label class="larga">Subtítulo<input name="subtitulo" maxlength="80" value="${esc(a.subtitulo)}" placeholder="Ex.: Abre em outra aba · tem login próprio" autocomplete="off"></label>
+    <label class="larga">Link<input name="url" required maxlength="500" inputmode="url" autocapitalize="none" spellcheck="false" value="${esc(a.url)}" placeholder="https://"></label>
+    <fieldset class="larga"><legend>Cor</legend><div class="opcoes">${Object.entries(CORES).map(([k, n]) => `<label class="op" title="${n}"><input type="radio" name="cor" value="${k}" ${a.cor === k ? 'checked' : ''} aria-label="${n}"><span class="bola ${k}"></span></label>`).join('')}</div></fieldset>
+    <fieldset class="larga"><legend>Ícone</legend><div class="opcoes" id="icones">${ICONES.map(k => `<label class="op"><input type="radio" name="icone" value="${k}" ${a.icone === k ? 'checked' : ''} aria-label="${k}"><span class="ico ${a.cor}">${ic(k)}</span></label>`).join('')}</div></fieldset>
+    <fieldset class="larga"><legend>Ou use uma imagem (logo do site)</legend><div class="foto-linha"><span class="ico foto" id="previaFoto"></span><label class="btn">${ic('image')}Escolher imagem<input type="file" id="arquivo" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="btn" id="semFoto">${ic('x')}Tirar</button></div></fieldset>
+    ${id ? `<p class="larga fraco">Para escolher quem vê este aplicativo, abra Usuários e edite cada pessoa.</p>` : `<fieldset class="larga"><legend>Quem vê</legend><div class="marcar"><label><input type="checkbox" name="todos"><span><b>Liberar para todos os usuários de agora</b><small>Desmarcado, só os administradores veem até você liberar em Usuários.</small></span><span class="ico cinza">${ic('users')}</span></label></div></fieldset>`}
+  </div><footer class="j-pe">${id ? `<button type="button" class="btn perigo-leve" id="apagar">${ic('trash-2')}Excluir</button>` : ''}<button type="button" class="btn" data-a="fechar">Cancelar</button><button type="submit" class="btn forte">${ic('check')}Salvar</button></footer></form>`);
+  const f = $('form', d), foto = () => { $('#previaFoto', d).innerHTML = imagem ? `<img src="${esc(imagem)}" alt="">` : ''; $('#previaFoto', d).hidden = $('#semFoto', d).hidden = !imagem; $('#icones', d).classList.toggle('apagado', !!imagem); };
+  foto();
+  $$('[name=cor]', f).forEach(r => r.onchange = () => $$('#icones .ico', d).forEach(i => { i.className = 'ico ' + r.value; }));
+  $('#semFoto', d).onclick = () => { imagem = null; $('#arquivo', d).value = ''; foto(); };
+  $('#arquivo', d).onchange = async e => {
+    const arq = e.target.files[0]; if (!arq) return;
+    try { imagem = await encolher(arq); foto(); } catch { aviso('erro', 'Não deu para usar essa imagem', 'Escolha um arquivo PNG, JPG ou WebP.'); }
+  };
+  if (id) $('#apagar', d).onclick = async () => {
+    if (!await confirmar({ titulo: 'Excluir aplicativo?', texto: `O cartão "${a.titulo}" some da tela inicial de todo mundo. O site em si não é afetado.`, ok: 'Excluir' })) return;
+    try { await api.apagarAtalho(id); E.atalhos = E.atalhos.filter(x => x.id !== id); desenhar(); aviso('ok', 'Aplicativo excluído', a.titulo); }
+    catch (e) { aviso('erro', 'Não foi possível excluir', msgErro(e)); }
+  };
+  aoEnviar(f, async c => {
+    let url = c.url; if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url;
+    let valido = false; try { valido = ['http:', 'https:'].includes(new URL(url).protocol) && !/[\s"<>]/.test(url); } catch { /* fica falso */ }
+    if (!valido) return aviso('erro', 'Link inválido', 'Use um endereço completo, como https://site.serhum.com.br');
+    const campos = { titulo: c.titulo, subtitulo: c.subtitulo, url, cor: c.cor || 'verde', icone: c.icone || 'globe', imagem };
+    if (id) Object.assign(a, await api.mudarAtalho(id, campos));
+    else {
+      const novo = await api.criarAtalho(campos); E.atalhos.push(novo);
+      if (f.elements.todos.checked) for (const p of E.pessoas.filter(x => !principal(x))) Object.assign(p, await api.mudar(p.email, { sistemas: [...(p.sistemas || []), novo.id] }));
+    }
+    fechar(); desenhar(); aviso('ok', id ? 'Aplicativo atualizado' : 'Aplicativo adicionado', c.titulo);
+  });
+};
 
 /* ---------- Usuários (só o administrador) ---------- */
 acoes.usuarios = () => { E.aberto = !E.aberto; desenhar(); };
@@ -111,14 +149,14 @@ acoes.pessoa = ({ email }) => {
   const d = abrir(`<form>${cabeca(email ? 'pencil' : 'user-plus', email ? 'Editar usuário' : 'Novo usuário', email || 'A pessoa cria a própria senha no primeiro acesso')}<div class="j-corpo campos">
     <label class="larga">Nome<input name="nome" maxlength="80" value="${esc(p.nome)}" placeholder="Nome completo" autocomplete="off"></label>
     ${email ? '' : '<label class="larga">E-mail<input name="email" type="email" required maxlength="120" placeholder="pessoa@serhum.com.br" autocomplete="off" autocapitalize="none"></label>'}
-    <fieldset class="larga"><legend>Aplicativos liberados</legend><div class="marcar">${TODOS.map(k => `<label><input type="checkbox" name="s-${k}" ${sistemasDe(p).includes(k) ? 'checked' : ''}><span><b>${APPS[k].nome}</b><small>${APPS[k].texto}</small></span><span class="ico ${APPS[k].cor}">${ic(APPS[k].icone)}</span></label>`).join('')}</div></fieldset>
+    <fieldset class="larga"><legend>Aplicativos liberados</legend><div class="marcar">${TODOS.map(k => `<label><input type="checkbox" name="s-${k}" ${sistemasDe(p).includes(k) ? 'checked' : ''}><span><b>${APPS[k].nome}</b><small>${APPS[k].texto}</small></span><span class="ico ${APPS[k].cor}">${ic(APPS[k].icone)}</span></label>`).join('')}${(E.cadastro ? E.atalhos : []).map(a => `<label><input type="checkbox" name="s-${esc(a.id)}" ${linksDe(p).includes(a) ? 'checked' : ''}><span><b>${esc(a.titulo)}</b><small>${esc(a.subtitulo || a.url)}</small></span>${simbolo(a)}</label>`).join('')}</div></fieldset>
     <fieldset class="larga"><legend>Administrador</legend><div class="marcar"><label><input type="checkbox" name="adm" ${principal(p) ? 'checked' : ''}><span><b>Pode liberar e remover usuários</b><small>Abre todos os aplicativos, mesmo os desmarcados acima.</small></span><span class="ico ambar">${ic('crown')}</span></label></div></fieldset>
   </div><footer class="j-pe"><button type="button" class="btn" data-a="fechar">Cancelar</button><button type="submit" class="btn forte">${ic('check')}Salvar</button></footer></form>`);
-  const f = $('form', d), adm = f.elements.adm, caixas = TODOS.map(k => f.elements['s-' + k]);
+  const f = $('form', d), adm = f.elements.adm, caixas = $$('[name^="s-"]', f);
   const travar = () => caixas.forEach(c => { if (adm.checked) c.checked = true; c.disabled = adm.checked; });
   adm.onchange = travar; travar();
   aoEnviar(f, async c => {
-    const sistemas = TODOS.filter(k => f.elements['s-' + k].checked);
+    const sistemas = caixas.filter(x => x.checked).map(x => x.name.slice(2));
     if (!sistemas.length) return aviso('erro', 'Escolha um aplicativo', 'Marque pelo menos um aplicativo para esta pessoa.');
     const campos = { nome: c.nome, role: adm.checked ? 'owner' : 'admin', sistemas };
     if (email) Object.assign(p, await api.mudar(email, campos));
@@ -140,7 +178,7 @@ acoes.remover = async ({ email }) => {
 };
 
 acoes.convite = ({ email }) => {
-  const p = pessoa(email), nomes = sistemasDe(p).map(k => APPS[k].nome), lista = nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : nomes[0];
+  const p = pessoa(email), nomes = nomesDe(p), lista = nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : nomes[0];
   const texto = p.invite_code
     ? `Olá${p.nome ? ', ' + p.nome.split(' ')[0] : ''}!\n\nVocê recebeu acesso aos aplicativos da Serhum: ${lista}.\n\n1. Abra ${CENTRAL_URL}\n2. Toque em "Primeiro acesso"\n3. Informe o e-mail ${p.email} e o código ${p.invite_code}\n4. Crie a sua senha\n\nO código é pessoal e vale uma única vez.`
     : `Olá${p.nome ? ', ' + p.nome.split(' ')[0] : ''}!\n\nSeu acesso aos aplicativos da Serhum agora é: ${lista}.\n\nEntre em ${CENTRAL_URL} com o seu e-mail (${p.email}) e a senha que você já usa.`;
@@ -170,7 +208,8 @@ acoes.entrar = async () => {
     E.eu = await api.acesso();
     if (!E.eu) return bloquear('shield-x', 'Acesso não liberado', `A conta ${E.email} ainda não foi liberada. Peça ao administrador para adicionar você.`);
     E.pessoas = principal(E.eu) ? await api.pessoas() : [];
-    E.atividade = principal(E.eu) ? resumir(await api.atividade().catch(() => [])) : [];
+    try { E.atalhos = await api.atalhos(); E.cadastro = true; }
+    catch (e) { if (!['PGRST205', '42P01'].includes(e?.code)) throw e; E.atalhos = ATALHOS; E.cadastro = false; } // banco ainda sem a tabela: vale a lista fixa
   } catch (e) {
     if (['PGRST202', '42883'].includes(e?.code)) return bloquear('database', 'Falta atualizar o banco', 'Rode o arquivo banco/unificar-acessos.sql no SQL Editor do projeto inventario-serhum e tente de novo.', tentar);
     return bloquear('wifi-off', 'Não foi possível carregar', msgErro(e).replace(' Nada foi salvo.', ''), tentar);
@@ -237,7 +276,7 @@ else sb.auth.onAuthStateChange((ev, sessao) => {
   E.email = email; setTimeout(acoes.entrar, 0); // fora do callback, senão o supabase-js trava
 });
 // Voltou para a aba: o administrador pode ter mudado os acessos
-document.addEventListener('visibilitychange', () => { if (!document.hidden && E.eu && !$('#janela').open) api.acesso().then(async a => { if (!a) return; E.eu = a; if (principal(a)) E.atividade = resumir(await api.atividade()); desenhar(); }).catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && E.eu && !$('#janela').open) api.acesso().then(async a => { if (!a) return; E.eu = a; if (E.cadastro) E.atalhos = await api.atalhos(); desenhar(); }).catch(() => {}); });
 
 /* ---------- Instalar ---------- */
 let convite;

@@ -37,12 +37,21 @@
 .convite { white-space: pre-wrap; font: inherit; font-size: 14.5px; padding: 14px; border-radius: 14px; background: var(--sup2); user-select: all; overflow-wrap: anywhere; }
 @media (max-width: 600px) { .c-topo { padding-bottom: 70px; } .c-ola { margin-top: 22px; } .app { padding: 18px 16px; gap: 14px; } .c-sec .btn span { display: none; } }
 
-/* Usuários recolhidos e histórico de atualizações */
+/* Usuários recolhidos */
 .dobra { width: 100%; text-align: left; } .dobra > svg { transition: transform .25s var(--mov); } .dobra[aria-expanded=true] > svg { transform: rotate(180deg); }
 @media (hover: hover) { .dobra:hover > svg { transform: translateY(3px); } .dobra[aria-expanded=true]:hover > svg { transform: rotate(180deg) translateY(3px); } }
 .c-sec.abre { margin: 16px 0 12px; animation: brota .35s var(--mov) backwards; }
-.feitos { list-style: none; padding: 0; overflow: hidden; }
-.feitos li { display: flex; align-items: center; gap: 12px; padding: 12px 16px; animation: brota .45s var(--mov) backwards; } .feitos li + li { border-top: 1px solid var(--linha); }
-.feitos li:nth-child(2) { animation-delay: .05s; } .feitos li:nth-child(3) { animation-delay: .1s; } .feitos li:nth-child(n+4) { animation-delay: .15s; }
-.feitos div { flex: 1; min-width: 0; } .feitos time { color: var(--fraco); font-size: 13.5px; }
-.feitos .avatar { width: 38px; height: 38px; font-size: 14px; } .feitos .ico { width: 34px; height: 34px; border-radius: 11px; } .feitos .ico svg.lucide { width: 17px; height: 17px; }
+
+/* Aplicativos com link */
+.app-caixa { position: relative; display: grid; }
+.lapis { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; background: var(--sup); border: 1px solid var(--linha); opacity: .85; } .lapis svg.lucide { width: 16px; height: 16px; }
+@media (hover: hover) { .lapis { opacity: 0; transition: opacity .15s; } .app-caixa:hover .lapis, .lapis:focus-visible { opacity: 1; } }
+.app-caixa:has(.lapis) .app > svg { visibility: hidden; }
+.novo-app { border: 2px dashed var(--linha); border-radius: var(--raio); background: none; color: var(--fraco); text-align: left; width: 100%; grid-template-columns: auto 1fr; } .novo-app b { color: var(--texto); }
+@media (hover: hover) { .novo-app:hover { border-color: var(--marca); transform: none; box-shadow: none; } .novo-app:hover .ico { background: var(--marca); color: var(--marca-t); } }
+.ico.foto { background: var(--sup2); overflow: hidden; padding: 0; } .ico.foto img { width: 100%; height: 100%; object-fit: contain; }
+.opcoes { display: flex; flex-wrap: wrap; gap: 8px; } .opcoes.apagado { opacity: .35; }
+.op { position: relative; cursor: pointer; } .op input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.op .ico { width: 44px; height: 44px; } .bola { display: block; width: 36px; height: 36px; border-radius: 50%; background: var(--c); }
+.op input:checked + * { outline: 3px solid var(--marca); outline-offset: 2px; } .op input:focus-visible + * { outline: 3px solid var(--texto); outline-offset: 2px; }
+.foto-linha { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .foto-linha .ico { width: 56px; height: 56px; border-radius: 16px; }

@@ -8,9 +8,13 @@ export const APPS = {
   inventario: { nome: 'Inventário', texto: 'Notebooks, celulares, salas e ar-condicionados', icone: 'laptop', cor: 'azul', url: 'https://jovitodev.github.io/inventario-serhum/' },
   estoque: { nome: 'Estoque', texto: 'Materiais, lista de compras e manutenções', icone: 'boxes', cor: 'verde', url: 'https://jovitodev.github.io/estoque-serhum/' },
 };
-// Atalhos para sites da empresa com login próprio: aqui é só o link.
-// Aparecem para todos; com soAdmin, só para quem é administrador.
+// Aplicativos com link. O administrador cadastra pela tela (tabela app_atalhos, banco/aplicativos.sql);
+// esta lista só vale enquanto esse arquivo não tiver sido rodado no banco.
 export const ATALHOS = [
-  { nome: 'Portal de Documentos', texto: 'Abre em outra aba · tem login próprio', icone: 'file-text', cor: 'ambar', url: 'https://docs.serhum.com.br/portal' },
-  { nome: 'Gestão do site', texto: 'Abre em outra aba · tem senha própria', icone: 'globe', cor: 'roxo', url: 'https://serhum-teste.onrender.com/admin', soAdmin: true },
+  { titulo: 'Portal de Documentos', subtitulo: 'Abre em outra aba · tem login próprio', icone: 'file-text', cor: 'ambar', url: 'https://docs.serhum.com.br/portal', so_admin: false },
+  { titulo: 'Gestão do site', subtitulo: 'Abre em outra aba · tem senha própria', icone: 'globe', cor: 'roxo', url: 'https://serhum-teste.onrender.com/admin', so_admin: true },
 ];
+// Opções do formulário de aplicativo (as cores são as mesmas aceitas pelo banco)
+export const CORES = { verde: 'Verde', azul: 'Azul', roxo: 'Roxo', ambar: 'Âmbar', vermelho: 'Vermelho', cinza: 'Cinza' };
+export const ICONES = ['globe', 'file-text', 'folder', 'calendar-days', 'mail', 'users', 'chart-column', 'clipboard-list', 'wallet', 'shopping-cart', 'truck', 'wrench',
+  'book-open', 'graduation-cap', 'headset', 'message-circle', 'briefcase', 'building-2', 'heart-pulse', 'shield-check', 'camera', 'map-pin', 'clock', 'star'];
