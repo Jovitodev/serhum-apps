@@ -65,7 +65,7 @@ const nomesDe = p => [...sistemasDe(p).map(k => APPS[k].nome), ...linksDe(p).map
 const selos = p => sistemasDe(p).map(k => `<span class="selo ${APPS[k].cor}">${ic(APPS[k].icone)}${APPS[k].nome}</span>`).join('') + linksDe(p).map(a => `<span class="selo ${cor(a)}">${ic(icone(a))}${esc(a.titulo)}</span>`).join('');
 
 const pessoa = email => E.pessoas.find(p => p.email === email);
-const simbolo = a => a.imagem ? `<span class="ico foto"><img src="${esc(a.imagem)}" alt=""></span>` : `<span class="ico ${cor(a)}">${ic(icone(a))}</span>`;
+const simbolo = a => a.imagem ? `<span class="ico foto ${cor(a)}"><img src="${esc(a.imagem)}" alt=""></span>` : `<span class="ico ${cor(a)}">${ic(icone(a))}</span>`;
 
 function desenhar() {
   const eu = E.eu, meus = sistemasDe(eu), hora = new Date().getHours(), adm = principal(eu), atalhos = E.cadastro ? E.atalhos : E.atalhos.filter(a => !a.so_admin || adm); // com o cadastro no banco, a lista já vem só com os liberados
@@ -128,7 +128,7 @@ acoes.atalho = ({ id }) => {
     <label class="larga">Título<input name="titulo" required maxlength="40" value="${esc(a.titulo)}" placeholder="Ex.: Portal de Documentos" autocomplete="off"></label>
     <label class="larga">Subtítulo<input name="subtitulo" maxlength="80" value="${esc(a.subtitulo)}" placeholder="Ex.: Abre em outra aba · tem login próprio" autocomplete="off"></label>
     <label class="larga">Link<input name="url" required maxlength="500" inputmode="url" autocapitalize="none" spellcheck="false" value="${esc(a.url)}" placeholder="https://"></label>
-    <fieldset class="larga"><legend>Cor</legend><div class="opcoes">${Object.entries(CORES).map(([k, n]) => `<label class="op" title="${n}"><input type="radio" name="cor" value="${k}" ${a.cor === k ? 'checked' : ''} aria-label="${n}"><span class="bola ${k}"></span></label>`).join('')}</div></fieldset>
+    <fieldset class="larga"><legend>Cor do card</legend><div class="opcoes">${Object.entries(CORES).map(([k, n]) => `<label class="op" title="${n}"><input type="radio" name="cor" value="${k}" ${a.cor === k ? 'checked' : ''} aria-label="${n}"><span class="bola ${k}"></span></label>`).join('')}</div></fieldset>
     <fieldset class="larga"><legend>Ícone</legend><div class="opcoes" id="icones">${ICONES.map(k => `<label class="op"><input type="radio" name="icone" value="${k}" ${a.icone === k ? 'checked' : ''} aria-label="${k}"><span class="ico ${a.cor}">${ic(k)}</span></label>`).join('')}</div></fieldset>
     <fieldset class="larga"><legend>Ou use uma imagem (logo do site)</legend><div class="foto-linha"><span class="ico foto" id="previaFoto"></span><label class="btn">${ic('image')}Escolher imagem<input type="file" id="arquivo" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="btn" id="semFoto">${ic('x')}Tirar</button></div></fieldset>
     ${id ? `<p class="larga fraco">Para escolher quem vê este aplicativo, abra Usuários e edite cada pessoa.</p>` : `<fieldset class="larga"><legend>Quem vê</legend><div class="marcar"><label><input type="checkbox" name="todos"><span><b>Liberar para todos os usuários de agora</b><small>Desmarcado, só os administradores veem até você liberar em Usuários.</small></span><span class="ico cinza">${ic('users')}</span></label></div></fieldset>`}
