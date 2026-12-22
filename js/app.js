@@ -7,7 +7,7 @@ const busca = new URLSearchParams(location.search);
 const DEMO = ['localhost', '127.0.0.1'].includes(location.hostname) && busca.has('demo') ? busca.get('demo') || 'administrador' : null;
 const sb = DEMO ? null : window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const TODOS = Object.keys(APPS);
-const E = { email: null, eu: null, pessoas: [] };
+const E = { email: null, eu: null, pessoas: [], atividade: [], aberto: false };
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 const api = sb ? {
@@ -16,6 +16,14 @@ const api = sb ? {
   criar: async p => ok(await sb.from('inv_admins').insert(p).select().single()),
   mudar: async (email, campos) => ok(await sb.from('inv_admins').update(campos).eq('email', email).select().single()),
   apagar: async email => ok(await sb.from('inv_admins').delete().eq('email', email)),
+  // Quem mexeu em cada aplicativo: só autor e horário dos registros mais recentes (o administrador lê todos)
+  atividade: async () => (await Promise.all([
+    ['inventario', 'inv_history', 'autor', 'created_at'], ['estoque', 'est_movimentos', 'created_by', 'created_at'], ['estoque', 'est_servicos', 'created_by', 'created_at'],
+    ['estoque', 'est_itens', 'updated_by', 'updated_at'], ['estoque', 'est_equipamentos', 'updated_by', 'updated_at'],
+  ].map(async ([app, t, quem, quando]) => {
+    const { data } = await sb.from(t).select(`${quem},${quando}`).order(quando, { ascending: false }).limit(300);
+    return (data || []).map(l => ({ app, quem: l[quem], quando: l[quando] }));
+  }))).flat(),
 } : (() => {
   let lista = [
     { email: 'admin@exemplo.com', nome: 'Pessoa Administradora', role: 'owner', sistemas: TODOS, invite_code: null },
@@ -30,6 +38,7 @@ const api = sb ? {
     criar: async p => { if (lista.some(x => x.email === p.email)) throw { code: '23505' }; lista.push({ ...p }); return { ...p }; },
     mudar: async (email, campos) => Object.assign(lista.find(x => x.email === email), campos),
     apagar: async email => { lista = lista.filter(x => x.email !== email); },
+    atividade: async () => { const h = n => new Date(Date.now() - n * 36e5).toISOString(); return [['ana@exemplo.com', 'estoque', 1], ['ana@exemplo.com', 'estoque', 2], ['admin@exemplo.com', 'inventario', 5], ['carla@exemplo.com', 'estoque', 27], ['carla@exemplo.com', 'inventario', 30], ['saiu@exemplo.com', 'inventario', 200]].map(([quem, app, n]) => ({ quem, app, quando: h(n) })); },
   };
 })();
 
@@ -51,28 +60,49 @@ const principal = p => p.role === 'owner';
 const sistemasDe = p => principal(p) ? TODOS : TODOS.filter(k => (p.sistemas || []).includes(k));
 const selos = p => sistemasDe(p).map(k => `<span class="selo ${APPS[k].cor}">${ic(APPS[k].icone)}${APPS[k].nome}</span>`).join('');
 
+const pessoa = email => E.pessoas.find(p => p.email === email);
+// Uma linha por pessoa, aplicativo e dia, com o horário da última atualização
+function resumir(linhas) {
+  const m = new Map();
+  for (const l of linhas) {
+    if (!l.quando || !String(l.quem).includes('@')) continue;
+    const t = new Date(l.quando), k = `${l.quem}|${l.app}|${t.toLocaleDateString('sv')}`;
+    if (!m.has(k) || t > m.get(k).t) m.set(k, { ...l, quem: l.quem.toLowerCase(), t });
+  }
+  return [...m.values()].sort((a, b) => b.t - a.t).slice(0, 20);
+}
+function quandoFoi(q) {
+  const t = new Date(q), dia = d => d.toLocaleDateString('sv'), ontem = new Date(Date.now() - 864e5), hora = t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return `${dia(t) === dia(new Date()) ? 'Hoje' : dia(t) === dia(ontem) ? 'Ontem' : t.toLocaleDateString('pt-BR')} às ${hora}`;
+}
+
 function desenhar() {
   const eu = E.eu, meus = sistemasDe(eu), hora = new Date().getHours();
   $('#ola').textContent = `${hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite'}, ${nomeDe(eu).split(' ')[0]}!`;
   $('#olaSub').textContent = meus.length === 1 ? 'Este é o aplicativo liberado para você.' : 'Estes são os aplicativos liberados para você.';
   const apps = meus.map((k, i) => `<a class="app cartao" style="--i:${i}" href="${APPS[k].url}"><span class="ico ${APPS[k].cor}">${ic(APPS[k].icone)}</span><div><b>${APPS[k].nome}</b><span>${APPS[k].texto}</span></div>${ic('chevron-right')}</a>`).join('');
+  const espera = E.pessoas.filter(p => p.invite_code).length;
   const pessoas = !principal(eu) ? '' : `<section>
-    <div class="c-sec"><div><h2>Usuários</h2><p>Quem pode entrar e em quais aplicativos</p></div><button class="btn forte" data-a="pessoa">${ic('user-plus')}<span>Adicionar usuário</span></button></div>
+    <button class="app cartao dobra" data-a="usuarios" aria-expanded="${E.aberto}"><span class="ico roxo">${ic('users')}</span><div><b>Usuários</b><span>${E.pessoas.length} ${E.pessoas.length === 1 ? 'pessoa' : 'pessoas'} com acesso${espera ? ` · ${espera} aguardando primeiro acesso` : ''}</span></div>${ic('chevron-down')}</button>
+    ${!E.aberto ? '' : `<div class="c-sec abre"><p>Quem pode entrar e em quais aplicativos</p><button class="btn forte" data-a="pessoa">${ic('user-plus')}<span>Adicionar usuário</span></button></div>
     <div class="pessoas">${E.pessoas.map((p, i) => {
       const souEu = p.email === eu.email;
-      return `<div class="pessoa cartao" style="--i:${i + meus.length}">
+      return `<div class="pessoa cartao" style="--i:${i}">
         <div class="quem"><span class="avatar">${esc(iniciais(p))}</span><div><b>${esc(nomeDe(p))}</b><small>${esc(p.email)}</small></div>${souEu ? '<span class="selo cinza">você</span>' : ''}</div>
         <div class="etiquetas">${principal(p) ? `<span class="selo ambar">${ic('crown')}Administrador</span>` : ''}${selos(p)}</div>
         ${p.invite_code ? `<div class="codigo"><div>Aguardando primeiro acesso<b>${esc(p.invite_code)}</b></div><button class="btn" data-a="convite" data-email="${esc(p.email)}">${ic('send')}Convite</button></div>` : ''}
         ${souEu ? '' : `<div class="acoes"><button class="btn" data-a="pessoa" data-email="${esc(p.email)}">${ic('pencil')}Editar</button>${p.invite_code ? '' : `<button class="btn" data-a="convite" data-email="${esc(p.email)}">${ic('send')}Avisar</button>`}<button class="btn perigo-leve" style="margin:0" data-a="remover" data-email="${esc(p.email)}">${ic('user-x')}Remover</button></div>`}
       </div>`;
-    }).join('')}</div></section>`;
+    }).join('')}</div>`}</section>
+  <section><div class="c-sec"><div><h2>Últimas atualizações</h2><p>Quem mexeu em cada aplicativo</p></div></div>
+    ${E.atividade.length ? `<ul class="feitos cartao">${E.atividade.map(a => { const p = pessoa(a.quem) || { email: a.quem }; return `<li><span class="avatar">${esc(iniciais(p))}</span><div><p><b>${esc(nomeDe(p))}</b> fez atualizações no <b>${APPS[a.app].nome}</b></p><time>${quandoFoi(a.quando)}</time></div><span class="ico ${APPS[a.app].cor}">${ic(APPS[a.app].icone)}</span></li>`; }).join('')}</ul>` : `<div class="cartao">${vazio('history', 'Nada por enquanto', 'As atualizações feitas no Inventário e no Estoque aparecem aqui.')}</div>`}
+  </section>`;
   $('#conteudo').innerHTML = `<section class="apps">${apps}</section>${pessoas}`;
   icones();
 }
 
 /* ---------- Usuários (só o administrador) ---------- */
-const pessoa = email => E.pessoas.find(p => p.email === email);
+acoes.usuarios = () => { E.aberto = !E.aberto; desenhar(); };
 const novoCodigo = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(6))].map(b => A[b % A.length]).join(''); };
 
 acoes.pessoa = ({ email }) => {
@@ -139,6 +169,7 @@ acoes.entrar = async () => {
     E.eu = await api.acesso();
     if (!E.eu) return bloquear('shield-x', 'Acesso não liberado', `A conta ${E.email} ainda não foi liberada. Peça ao administrador para adicionar você.`);
     E.pessoas = principal(E.eu) ? await api.pessoas() : [];
+    E.atividade = principal(E.eu) ? resumir(await api.atividade().catch(() => [])) : [];
   } catch (e) {
     if (['PGRST202', '42883'].includes(e?.code)) return bloquear('database', 'Falta atualizar o banco', 'Rode o arquivo banco/unificar-acessos.sql no SQL Editor do projeto inventario-serhum e tente de novo.', tentar);
     return bloquear('wifi-off', 'Não foi possível carregar', msgErro(e).replace(' Nada foi salvo.', ''), tentar);
@@ -205,7 +236,7 @@ else sb.auth.onAuthStateChange((ev, sessao) => {
   E.email = email; setTimeout(acoes.entrar, 0); // fora do callback, senão o supabase-js trava
 });
 // Voltou para a aba: o administrador pode ter mudado os acessos
-document.addEventListener('visibilitychange', () => { if (!document.hidden && E.eu && !$('#janela').open) api.acesso().then(a => { if (a) { E.eu = a; desenhar(); } }).catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && E.eu && !$('#janela').open) api.acesso().then(async a => { if (!a) return; E.eu = a; if (principal(a)) E.atividade = resumir(await api.atividade()); desenhar(); }).catch(() => {}); });
 
 /* ---------- Instalar ---------- */
 let convite;

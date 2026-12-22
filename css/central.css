@@ -36,3 +36,13 @@
 .marcar label small { display: block; color: var(--fraco); font-weight: 400; font-size: 13.5px; }
 .convite { white-space: pre-wrap; font: inherit; font-size: 14.5px; padding: 14px; border-radius: 14px; background: var(--sup2); user-select: all; overflow-wrap: anywhere; }
 @media (max-width: 600px) { .c-topo { padding-bottom: 70px; } .c-ola { margin-top: 22px; } .app { padding: 18px 16px; gap: 14px; } .c-sec .btn span { display: none; } }
+
+/* Usuários recolhidos e histórico de atualizações */
+.dobra { width: 100%; text-align: left; } .dobra > svg { transition: transform .25s var(--mov); } .dobra[aria-expanded=true] > svg { transform: rotate(180deg); }
+@media (hover: hover) { .dobra:hover > svg { transform: translateY(3px); } .dobra[aria-expanded=true]:hover > svg { transform: rotate(180deg) translateY(3px); } }
+.c-sec.abre { margin: 16px 0 12px; animation: brota .35s var(--mov) backwards; }
+.feitos { list-style: none; padding: 0; overflow: hidden; }
+.feitos li { display: flex; align-items: center; gap: 12px; padding: 12px 16px; animation: brota .45s var(--mov) backwards; } .feitos li + li { border-top: 1px solid var(--linha); }
+.feitos li:nth-child(2) { animation-delay: .05s; } .feitos li:nth-child(3) { animation-delay: .1s; } .feitos li:nth-child(n+4) { animation-delay: .15s; }
+.feitos div { flex: 1; min-width: 0; } .feitos time { color: var(--fraco); font-size: 13.5px; }
+.feitos .avatar { width: 38px; height: 38px; font-size: 14px; } .feitos .ico { width: 34px; height: 34px; border-radius: 11px; } .feitos .ico svg.lucide { width: 17px; height: 17px; }
